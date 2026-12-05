@@ -1,0 +1,2531 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Users,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Gift,
+  BookOpen,
+  FileText,
+  ExternalLink,
+  Headphones,
+  Book,
+  PenTool,
+  Mic,
+  GraduationCap,
+  Plus,
+  Trash2,
+  Share2,
+  Eye,
+  Edit3,
+  Calendar,
+  Sparkles,
+  Check,
+  TrendingUp,
+  Menu,
+  X,
+  FolderOpen,
+  Globe,
+  Link as LinkIcon,
+  History,
+  Star,
+  Zap,
+  Lightbulb,
+  LayoutDashboard,
+  Volume2,
+  Filter
+} from 'lucide-react';
+
+// Dữ liệu khởi tạo chuẩn cho 3 lớp học (IELTS, Pre-KET, KET)
+const INITIAL_DATA = {
+  classes: [
+    { id: 'ielts', name: 'Lớp IELTS 1-1', level: 'IELTS', practiceTrack: 'IELTS' },
+    { id: 'pre-ket', name: 'Lớp Pre-KET', level: 'Pre-KET', practiceTrack: 'KET' },
+    { id: 'ket', name: 'Lớp KET', level: 'KET', practiceTrack: 'KET' }
+  ],
+  students: [
+    {
+      id: 'dung',
+      name: 'Dũng',
+      classId: 'ielts',
+      points: 650,
+      targetPoints: 800,
+      avatar: 'D',
+      rewardHistory: [
+        { id: 'r1', date: '2026-11-15', item: 'Đổi quà mốc 800đ', pointsSpent: 800 }
+      ]
+    },
+    {
+      id: 'ha-anh',
+      name: 'Hà Anh',
+      classId: 'pre-ket',
+      points: 820,
+      targetPoints: 800,
+      avatar: 'HA',
+      rewardHistory: []
+    },
+    {
+      id: 'nhan',
+      name: 'Nhân',
+      classId: 'ket',
+      points: 950,
+      targetPoints: 1200,
+      avatar: 'N',
+      rewardHistory: []
+    },
+    {
+      id: 'phu',
+      name: 'Phú',
+      classId: 'ket',
+      points: 1250,
+      targetPoints: 1200,
+      avatar: 'P',
+      rewardHistory: [
+        { id: 'r2', date: '2026-10-28', item: 'Đổi quà mốc 1200đ', pointsSpent: 1200 }
+      ]
+    }
+  ],
+  attendance: [
+    { id: 'a1', studentId: 'dung', date: '2026-12-05', status: 'present' },
+    { id: 'a2', studentId: 'ha-anh', date: '2026-12-05', status: 'present' },
+    { id: 'a3', studentId: 'nhan', date: '2026-12-05', status: 'present' },
+    { id: 'a4', studentId: 'phu', date: '2026-12-05', status: 'present' }
+  ],
+  journals: [
+    {
+      id: 'j1',
+      classId: 'ielts',
+      date: '2026-12-05',
+      skills: ['Writing', 'Reading'],
+      topic: 'Sửa bài Writing Task 1 (Line Graph) & Giải đề Reading Matching Headings',
+      notes: 'Nắm vững cấu trúc mô tả xu hướng, lưu ý chia thì quá khứ đơn ở Overview.'
+    },
+    {
+      id: 'j0',
+      classId: 'ielts',
+      date: '2026-11-20',
+      skills: ['Listening', 'Dictation / Shadowing'],
+      topic: 'Luyện nghe Section 3 & Shadowing đoạn hội thoại học thuật',
+      notes: 'Phát âm nối âm tốt hơn.'
+    },
+    {
+      id: 'j2',
+      classId: 'pre-ket',
+      date: '2026-12-04',
+      skills: ['Listening', 'Speaking'],
+      topic: 'Từ vựng chủ đề Daily Routines & Luyện Listening Part 1-2',
+      notes: 'Nghe bắt từ khóa tốt, phản xạ Speaking Part 1 tự tin.'
+    },
+    {
+      id: 'j3',
+      classId: 'ket',
+      date: '2026-12-05',
+      skills: ['Reading', 'Writing'],
+      topic: 'Giải đề Reading Cambridge KET Test 2 & Viết Email Part 6',
+      notes: 'Nhân làm bài cẩn thận, Phú cần kiểm tra lại động từ bất quy tắc.'
+    }
+  ],
+  // Bài tập giao trực tiếp ở trang chính (ngoài ra còn tự động đồng bộ từ Phòng luyện đề & Ôn thi học kỳ)
+  directHomework: [
+    {
+      id: 'hw1',
+      classId: 'ielts',
+      title: 'Cambridge 18 - Test 1 Reading Passage 1 & 2',
+      hasDeadline: true,
+      dueDate: '2026-12-08',
+      sourceType: 'youpass',
+      link: 'https://youpass.vn',
+      status: 'pending'
+    },
+    {
+      id: 'hw3',
+      classId: 'pre-ket',
+      title: 'Phiếu bài tập thì Hiện tại đơn & Từ vựng trường học',
+      hasDeadline: true,
+      dueDate: '2026-12-07',
+      sourceType: 'drive',
+      link: 'https://drive.google.com',
+      status: 'pending'
+    },
+    {
+      id: 'hw4',
+      classId: 'ket',
+      title: 'Luyện đề KET Reading & Writing Test 3',
+      hasDeadline: true,
+      dueDate: '2026-12-09',
+      sourceType: 'youpass',
+      link: 'https://youpass.vn',
+      status: 'pending'
+    }
+  ],
+  practiceTests: [
+    {
+      id: 'pt1',
+      track: 'IELTS',
+      skill: 'Listening',
+      title: 'Cam 18 - Test 1 Listening Full',
+      link: 'https://youpass.vn',
+      status: 'completed',
+      score: '7.5 (33/40)',
+      notes: 'Tốt Section 1, 2; chú ý Section 3.',
+      hasDeadline: true,
+      dueDate: '2026-12-06'
+    },
+    {
+      id: 'pt2',
+      track: 'IELTS',
+      skill: 'Reading',
+      title: 'Cam 18 - Test 2 Reading Academic',
+      link: 'https://drive.google.com',
+      status: 'in_progress',
+      score: '7.0 (30/40)',
+      notes: 'Quản lý thời gian Passage 3 dưới 22 phút.',
+      hasDeadline: true,
+      dueDate: '2026-12-10'
+    },
+    {
+      id: 'pt3',
+      track: 'IELTS',
+      skill: 'Dictation / Shadowing',
+      title: 'TED-Ed: How languages evolve (Chép chính tả + Nhại giọng)',
+      link: 'https://drive.google.com',
+      status: 'pending',
+      score: 'Chưa chấm',
+      notes: 'Tập trung ngữ điệu và nối âm.',
+      hasDeadline: false,
+      dueDate: ''
+    },
+    {
+      id: 'pt5',
+      track: 'KET',
+      skill: 'Listening',
+      title: 'KET Trainer - Test 1 Listening (Part 1 - Part 5)',
+      link: 'https://drive.google.com',
+      status: 'completed',
+      score: '22/25',
+      notes: 'Nghe rõ số điện thoại và đánh vần.',
+      hasDeadline: false,
+      dueDate: ''
+    },
+    {
+      id: 'pt6',
+      track: 'KET',
+      skill: 'Reading',
+      title: 'Cambridge A2 Key 1 - Test 2 Reading',
+      link: 'https://youpass.vn',
+      status: 'in_progress',
+      score: '26/30',
+      notes: 'Đọc kỹ biển báo ở Part 1.',
+      hasDeadline: true,
+      dueDate: '2026-12-09'
+    },
+    {
+      id: 'pt9',
+      track: 'KET',
+      skill: 'Dictation / Shadowing',
+      title: 'KET Audio Script - Daily Conversation Shadowing #01',
+      link: 'https://drive.google.com',
+      status: 'pending',
+      score: 'Chưa chấm',
+      notes: 'Luyện đọc đuổi theo file nghe 3 lần.',
+      hasDeadline: false,
+      dueDate: ''
+    }
+  ],
+  termTopics: [
+    {
+      id: 'tt1',
+      classId: 'ielts',
+      category: 'Ngữ pháp',
+      title: 'Mệnh đề quan hệ rút gọn & Câu điều kiện hỗn hợp',
+      notes: 'Dạng bài viết lại câu đề thi HK1.',
+      mastery: 'reviewing'
+    },
+    {
+      id: 'tt3',
+      classId: 'pre-ket',
+      category: 'Ngữ pháp',
+      title: 'Thì Hiện tại đơn & Hiện tại tiếp diễn',
+      notes: 'Phân biệt dấu hiệu nhận biết và chia động từ.',
+      mastery: 'reviewing'
+    },
+    {
+      id: 'tt5',
+      classId: 'ket',
+      category: 'Ngữ pháp',
+      title: 'Thì Quá khứ đơn & Động từ bất quy tắc',
+      notes: 'Ôn bảng 30 động từ bất quy tắc cơ bản.',
+      mastery: 'reviewing'
+    }
+  ],
+  termReviews: [
+    {
+      id: 'tr1',
+      studentId: 'dung',
+      title: 'Đề cương ôn tập Học kỳ 1 - Tiếng Anh 11',
+      link: 'https://drive.google.com',
+      status: 'completed',
+      hasDeadline: false,
+      dueDate: ''
+    },
+    {
+      id: 'tr2',
+      studentId: 'dung',
+      title: 'Đề thi thử Học kỳ 1 - Mã đề 101',
+      link: 'https://drive.google.com',
+      status: 'in_progress',
+      hasDeadline: true,
+      dueDate: '2026-12-12'
+    },
+    {
+      id: 'tr3',
+      studentId: 'ha-anh',
+      title: 'Tổng hợp Ngữ pháp & Từ vựng Học kỳ 1',
+      link: 'https://drive.google.com',
+      status: 'in_progress',
+      hasDeadline: false,
+      dueDate: ''
+    },
+    {
+      id: 'tr4',
+      studentId: 'nhan',
+      title: 'Bộ 5 đề ôn thi Học kỳ 1 - Tiếng Anh 7',
+      link: 'https://drive.google.com',
+      status: 'in_progress',
+      hasDeadline: true,
+      dueDate: '2026-12-11'
+    },
+    {
+      id: 'tr5',
+      studentId: 'phu',
+      title: 'Bộ 5 đề ôn thi Học kỳ 1 - Tiếng Anh 7',
+      link: 'https://drive.google.com',
+      status: 'in_progress',
+      hasDeadline: true,
+      dueDate: '2026-12-11'
+    }
+  ],
+  termScores: [
+    { id: 'ts1', studentId: 'dung', examName: 'Kiểm tra giữa HK1', score: 8.8, maxScore: 10, date: '2026-10-25' },
+    { id: 'ts2', studentId: 'dung', examName: 'Thi thử cuối HK1', score: 9.2, maxScore: 10, date: '2026-11-28' },
+    { id: 'ts3', studentId: 'ha-anh', examName: 'Kiểm tra giữa HK1', score: 9.0, maxScore: 10, date: '2026-10-20' },
+    { id: 'ts5', studentId: 'nhan', examName: 'Kiểm tra giữa HK1', score: 8.5, maxScore: 10, date: '2026-10-22' },
+    { id: 'ts7', studentId: 'phu', examName: 'Kiểm tra giữa HK1', score: 8.0, maxScore: 10, date: '2026-10-22' }
+  ]
+};
+
+const QUICK_JOURNAL_CHIPS = [
+  { label: 'Luyện Listening', skill: 'Listening' },
+  { label: 'Giải đề Reading', skill: 'Reading' },
+  { label: 'Sửa bài Writing', skill: 'Writing' },
+  { label: 'Luyện Speaking', skill: 'Speaking' },
+  { label: 'Dictation / Shadowing', skill: 'Dictation / Shadowing' },
+  { label: 'Ôn ngữ pháp & từ vựng', skill: 'Grammar & Vocab' }
+];
+
+const STORAGE_KEY = 'ms_vi_english_hub_v3';
+
+export default function App() {
+  const [data, setData] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return { ...INITIAL_DATA, ...parsed };
+      }
+      return INITIAL_DATA;
+    } catch {
+      return INITIAL_DATA;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.error('Lỗi lưu dữ liệu:', e);
+    }
+  }, [data]);
+
+  const getInitialParams = () => {
+    const params = new URLSearchParams(window.location.search);
+    const classParam = params.get('class');
+    const roleParam = params.get('role');
+    return {
+      classId: ['ielts', 'pre-ket', 'ket'].includes(classParam) ? classParam : 'ielts',
+      isStudentMode: roleParam === 'student'
+    };
+  };
+
+  const initialParams = getInitialParams();
+  const [selectedClassId, setSelectedClassId] = useState(initialParams.classId);
+  const [isStudentMode, setIsStudentMode] = useState(initialParams.isStudentMode);
+  const [activeTab, setActiveTab] = useState('overview'); // overview | skills | term
+  const [selectedSkillTab, setSelectedSkillTab] = useState('Listening');
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Modal lịch sử nhật ký & bộ lọc ngày/tháng/năm
+  const [showAllJournalsModal, setShowAllJournalsModal] = useState(false);
+  const [journalFilterDay, setJournalFilterDay] = useState('');
+  const [journalFilterMonth, setJournalFilterMonth] = useState('');
+  const [journalFilterYear, setJournalFilterYear] = useState('');
+
+  // Toast thông báo
+  const [toast, setToast] = useState(null);
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type, id: Date.now() });
+    setTimeout(() => {
+      setToast((prev) => (prev && prev.message === message ? null : prev));
+    }, 3000);
+  };
+
+  // Modal đổi quà
+  const [redeemModalStudent, setRedeemModalStudent] = useState(null);
+  const [rewardItemName, setRewardItemName] = useState('');
+
+  // Form states
+  const [customPoints, setCustomPoints] = useState({});
+  const [newJournal, setNewJournal] = useState({
+    date: new Date().toISOString().split('T')[0],
+    skills: ['Listening'],
+    topic: '',
+    notes: ''
+  });
+  const [showJournalNoteInput, setShowJournalNoteInput] = useState(false);
+
+  const [newHomework, setNewHomework] = useState({
+    title: '',
+    hasDeadline: true,
+    dueDate: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
+    sourceType: 'drive',
+    link: ''
+  });
+  const [showAddHwForm, setShowAddHwForm] = useState(false);
+
+  const [newPractice, setNewPractice] = useState({
+    title: '',
+    link: '',
+    status: 'pending',
+    score: '',
+    notes: '',
+    hasDeadline: false,
+    dueDate: new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0]
+  });
+
+  const [newTermTopic, setNewTermTopic] = useState({
+    category: 'Ngữ pháp',
+    title: '',
+    notes: '',
+    mastery: 'needs_study'
+  });
+
+  const [newTermReview, setNewTermReview] = useState({
+    studentId: '',
+    title: '',
+    link: '',
+    hasDeadline: false,
+    dueDate: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0]
+  });
+
+  const [newTermScore, setNewTermScore] = useState({
+    studentId: '',
+    examName: '',
+    score: '',
+    date: new Date().toISOString().split('T')[0]
+  });
+
+  const currentClass = useMemo(
+    () => data.classes.find((c) => c.id === selectedClassId) || data.classes[0],
+    [data.classes, selectedClassId]
+  );
+
+  const classStudents = useMemo(
+    () => data.students.filter((s) => s.classId === selectedClassId),
+    [data.students, selectedClassId]
+  );
+
+  useEffect(() => {
+    if (classStudents.length > 0) {
+      setNewTermReview((prev) => ({ ...prev, studentId: classStudents[0].id }));
+      setNewTermScore((prev) => ({ ...prev, studentId: classStudents[0].id }));
+    }
+  }, [selectedClassId, classStudents]);
+
+  // --- CÁC HÀM XỬ LÝ ---
+
+  const formatLink = (url) => {
+    if (!url || !url.trim()) return '';
+    return /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+  };
+
+  const detectSourceType = (url) => {
+    if (!url) return 'other';
+    if (url.toLowerCase().includes('youpass')) return 'youpass';
+    if (url.toLowerCase().includes('drive.google')) return 'drive';
+    return 'other';
+  };
+
+  const handleAttendance = (studentId, status) => {
+    if (isStudentMode) return;
+    setData((prev) => {
+      const existingIdx = prev.attendance.findIndex(
+        (a) => a.studentId === studentId && a.date === selectedDate
+      );
+      const updated = [...prev.attendance];
+      if (existingIdx >= 0) {
+        updated[existingIdx] = { ...updated[existingIdx], status };
+      } else {
+        updated.push({
+          id: `att_${Date.now()}_${studentId}`,
+          studentId,
+          date: selectedDate,
+          status
+        });
+      }
+      return { ...prev, attendance: updated };
+    });
+    const stName = data.students.find((s) => s.id === studentId)?.name;
+    const statusLabel = status === 'present' ? 'Có mặt' : status === 'late' ? 'Đi muộn' : 'Vắng mặt';
+    showToast(`Điểm danh ${stName}: ${statusLabel}`);
+  };
+
+  const getAttendanceStatus = (studentId) => {
+    const rec = data.attendance.find((a) => a.studentId === studentId && a.date === selectedDate);
+    return rec ? rec.status : null;
+  };
+
+  const handleAddPoints = (studentId, amount) => {
+    if (isStudentMode || !amount || isNaN(amount)) return;
+    const num = parseInt(amount, 10);
+    setData((prev) => ({
+      ...prev,
+      students: prev.students.map((s) =>
+        s.id === studentId ? { ...s, points: Math.max(0, s.points + num) } : s
+      )
+    }));
+    const stName = data.students.find((s) => s.id === studentId)?.name;
+    showToast(`${num > 0 ? `+${num}` : num} điểm cho ${stName}`);
+  };
+
+  const openRedeemModal = (student) => {
+    if (isStudentMode) return;
+    setRedeemModalStudent(student);
+    setRewardItemName(`Quà mốc ${student.targetPoints}đ`);
+  };
+
+  const confirmRedeemReward = () => {
+    if (!redeemModalStudent) return;
+    const st = redeemModalStudent;
+    if (st.points < st.targetPoints) {
+      showToast('Chưa đủ điểm để đổi quà', 'error');
+      return;
+    }
+    setData((prev) => ({
+      ...prev,
+      students: prev.students.map((s) =>
+        s.id === st.id
+          ? {
+              ...s,
+              points: s.points - st.targetPoints,
+              rewardHistory: [
+                {
+                  id: `rew_${Date.now()}`,
+                  date: new Date().toISOString().split('T')[0],
+                  item: rewardItemName || `Đổi quà mốc ${st.targetPoints}đ`,
+                  pointsSpent: st.targetPoints
+                },
+                ...s.rewardHistory
+              ]
+            }
+          : s
+      )
+    }));
+    showToast(`Đã đổi quà cho ${st.name}`);
+    setRedeemModalStudent(null);
+  };
+
+  // Nhật ký buổi học
+  const handleQuickChipClick = (chip) => {
+    setNewJournal((prev) => {
+      const currentText = prev.topic.trim();
+      const updatedTopic = currentText
+        ? currentText.includes(chip.label)
+          ? currentText
+          : `${currentText} + ${chip.label}`
+        : chip.label;
+      const updatedSkills = prev.skills.includes(chip.skill)
+        ? prev.skills
+        : [...prev.skills, chip.skill];
+      return { ...prev, topic: updatedTopic, skills: updatedSkills };
+    });
+  };
+
+  const handleAddJournal = (e) => {
+    e.preventDefault();
+    if (!newJournal.topic.trim()) return;
+    const entry = {
+      id: `j_${Date.now()}`,
+      classId: selectedClassId,
+      ...newJournal
+    };
+    setData((prev) => ({
+      ...prev,
+      journals: [entry, ...prev.journals]
+    }));
+    setNewJournal({
+      date: new Date().toISOString().split('T')[0],
+      skills: ['Listening'],
+      topic: '',
+      notes: ''
+    });
+    setShowJournalNoteInput(false);
+    showToast('Đã lưu nhật ký');
+  };
+
+  const handleDeleteJournal = (id) => {
+    setData((prev) => ({
+      ...prev,
+      journals: prev.journals.filter((j) => j.id !== id)
+    }));
+  };
+
+  const toggleJournalSkill = (skill) => {
+    setNewJournal((prev) => {
+      const exists = prev.skills.includes(skill);
+      if (exists && prev.skills.length === 1) return prev;
+      return {
+        ...prev,
+        skills: exists ? prev.skills.filter((s) => s !== skill) : [...prev.skills, skill]
+      };
+    });
+  };
+
+  // Giao bài tập trực tiếp
+  const handleAddHomework = (e) => {
+    e.preventDefault();
+    if (!newHomework.title.trim()) return;
+    const hw = {
+      id: `hw_${Date.now()}`,
+      classId: selectedClassId,
+      title: newHomework.title,
+      hasDeadline: newHomework.hasDeadline,
+      dueDate: newHomework.hasDeadline ? newHomework.dueDate : '',
+      sourceType: newHomework.sourceType,
+      link: formatLink(newHomework.link),
+      status: 'pending'
+    };
+    setData((prev) => ({
+      ...prev,
+      directHomework: [hw, ...prev.directHomework]
+    }));
+    setNewHomework({
+      title: '',
+      hasDeadline: true,
+      dueDate: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
+      sourceType: 'drive',
+      link: ''
+    });
+    setShowAddHwForm(false);
+    showToast('Đã giao bài tập');
+  };
+
+  // Đồng bộ hoàn thành / xóa cho danh sách Bài tập cần làm hợp nhất
+  const handleUnifiedHomeworkComplete = (item) => {
+    if (item.origin === 'direct') {
+      setData((prev) => ({
+        ...prev,
+        directHomework: prev.directHomework.map((h) =>
+          h.id === item.rawId ? { ...h, status: 'completed' } : h
+        )
+      }));
+    } else if (item.origin === 'practice') {
+      setData((prev) => ({
+        ...prev,
+        practiceTests: prev.practiceTests.map((p) =>
+          p.id === item.rawId ? { ...p, status: 'completed' } : p
+        )
+      }));
+    } else if (item.origin === 'term') {
+      setData((prev) => ({
+        ...prev,
+        termReviews: prev.termReviews.map((tr) =>
+          tr.id === item.rawId ? { ...tr, status: 'completed' } : tr
+        )
+      }));
+    }
+    showToast('Đã hoàn thành bài tập');
+  };
+
+  const handleUnifiedHomeworkDelete = (item) => {
+    if (item.origin === 'direct') {
+      setData((prev) => ({
+        ...prev,
+        directHomework: prev.directHomework.filter((h) => h.id !== item.rawId)
+      }));
+    } else if (item.origin === 'practice') {
+      setData((prev) => ({
+        ...prev,
+        practiceTests: prev.practiceTests.filter((p) => p.id !== item.rawId)
+      }));
+    } else if (item.origin === 'term') {
+      setData((prev) => ({
+        ...prev,
+        termReviews: prev.termReviews.filter((tr) => tr.id !== item.rawId)
+      }));
+    }
+    showToast('Đã xóa bài tập');
+  };
+
+  // Phòng luyện đề
+  const handleAddPractice = (e) => {
+    e.preventDefault();
+    if (!newPractice.title.trim()) return;
+    const item = {
+      id: `pt_${Date.now()}`,
+      track: currentClass.practiceTrack,
+      skill: selectedSkillTab,
+      title: newPractice.title,
+      link: formatLink(newPractice.link),
+      status: newPractice.status,
+      score: newPractice.score || 'Chưa chấm',
+      notes: newPractice.notes,
+      hasDeadline: newPractice.hasDeadline,
+      dueDate: newPractice.hasDeadline ? newPractice.dueDate : ''
+    };
+    setData((prev) => ({
+      ...prev,
+      practiceTests: [item, ...prev.practiceTests]
+    }));
+    setNewPractice({
+      title: '',
+      link: '',
+      status: 'pending',
+      score: '',
+      notes: '',
+      hasDeadline: false,
+      dueDate: new Date(Date.now() + 4 * 86400000).toISOString().split('T')[0]
+    });
+    showToast('Đã thêm đề luyện');
+  };
+
+  const updatePracticeStatus = (id, status) => {
+    setData((prev) => ({
+      ...prev,
+      practiceTests: prev.practiceTests.map((p) => (p.id === id ? { ...p, status } : p))
+    }));
+  };
+
+  const updatePracticeScore = (id, score) => {
+    setData((prev) => ({
+      ...prev,
+      practiceTests: prev.practiceTests.map((p) => (p.id === id ? { ...p, score } : p))
+    }));
+    showToast('Đã cập nhật điểm');
+  };
+
+  const deletePractice = (id) => {
+    setData((prev) => ({
+      ...prev,
+      practiceTests: prev.practiceTests.filter((p) => p.id !== id)
+    }));
+  };
+
+  // Ôn thi học kỳ: Kiến thức
+  const handleAddTermTopic = (e) => {
+    e.preventDefault();
+    if (!newTermTopic.title.trim()) return;
+    const item = {
+      id: `tt_${Date.now()}`,
+      classId: selectedClassId,
+      ...newTermTopic
+    };
+    setData((prev) => ({
+      ...prev,
+      termTopics: [item, ...prev.termTopics]
+    }));
+    setNewTermTopic({ category: 'Ngữ pháp', title: '', notes: '', mastery: 'needs_study' });
+    showToast('Đã thêm kiến thức cần ôn');
+  };
+
+  const cycleTermTopicMastery = (id) => {
+    if (isStudentMode) return;
+    setData((prev) => ({
+      ...prev,
+      termTopics: prev.termTopics.map((t) => {
+        if (t.id !== id) return t;
+        const next =
+          t.mastery === 'needs_study'
+            ? 'reviewing'
+            : t.mastery === 'reviewing'
+            ? 'mastered'
+            : 'needs_study';
+        return { ...t, mastery: next };
+      })
+    }));
+  };
+
+  const deleteTermTopic = (id) => {
+    setData((prev) => ({
+      ...prev,
+      termTopics: prev.termTopics.filter((t) => t.id !== id)
+    }));
+  };
+
+  // Ôn thi học kỳ: Đề ôn thi & Điểm
+  const handleAddTermReview = (e) => {
+    e.preventDefault();
+    if (!newTermReview.title.trim()) return;
+    const item = {
+      id: `tr_${Date.now()}`,
+      studentId: newTermReview.studentId || classStudents[0]?.id,
+      title: newTermReview.title,
+      link: formatLink(newTermReview.link),
+      status: 'pending',
+      hasDeadline: newTermReview.hasDeadline,
+      dueDate: newTermReview.hasDeadline ? newTermReview.dueDate : ''
+    };
+    setData((prev) => ({
+      ...prev,
+      termReviews: [item, ...prev.termReviews]
+    }));
+    setNewTermReview((prev) => ({
+      ...prev,
+      title: '',
+      link: '',
+      hasDeadline: false
+    }));
+    showToast('Đã thêm đề ôn thi');
+  };
+
+  const toggleTermReviewStatus = (id) => {
+    setData((prev) => ({
+      ...prev,
+      termReviews: prev.termReviews.map((tr) => {
+        if (tr.id !== id) return tr;
+        const nextStatus =
+          tr.status === 'pending'
+            ? 'in_progress'
+            : tr.status === 'in_progress'
+            ? 'completed'
+            : 'pending';
+        return { ...tr, status: nextStatus };
+      })
+    }));
+  };
+
+  const deleteTermReview = (id) => {
+    setData((prev) => ({
+      ...prev,
+      termReviews: prev.termReviews.filter((tr) => tr.id !== id)
+    }));
+  };
+
+  const handleAddTermScore = (e) => {
+    e.preventDefault();
+    const numericScore = parseFloat(newTermScore.score);
+    if (!newTermScore.examName.trim() || isNaN(numericScore)) return;
+    const item = {
+      id: `ts_${Date.now()}`,
+      studentId: newTermScore.studentId || classStudents[0]?.id,
+      examName: newTermScore.examName,
+      score: Math.min(10, Math.max(0, numericScore)),
+      maxScore: 10,
+      date: newTermScore.date
+    };
+    setData((prev) => ({
+      ...prev,
+      termScores: [...prev.termScores, item]
+    }));
+    setNewTermScore((prev) => ({ ...prev, examName: '', score: '' }));
+    showToast('Đã lưu điểm thi');
+  };
+
+  const handleCopyStudentLink = () => {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const shareUrl = `${baseUrl}?class=${selectedClassId}&role=student`;
+    navigator.clipboard
+      .writeText(shareUrl)
+      .then(() => showToast(`Đã copy link HV cho ${currentClass.name}`))
+      .catch(() => showToast(`Link HV: ${shareUrl}`));
+  };
+
+  // --- DỮ LIỆU TỔNG HỢP & LỌC ---
+
+  // 1. Nhật ký lớp: Lọc 7 ngày gần nhất cho trang chính & Bộ lọc ngày/tháng/năm cho modal
+  const allClassJournals = useMemo(
+    () =>
+      data.journals
+        .filter((j) => j.classId === selectedClassId)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    [data.journals, selectedClassId]
+  );
+
+  const recent7DaysJournals = useMemo(() => {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const cutoffStr = sevenDaysAgo.toISOString().split('T')[0];
+    return allClassJournals.filter((j) => j.date >= cutoffStr);
+  }, [allClassJournals]);
+
+  const filteredModalJournals = useMemo(() => {
+    return allClassJournals.filter((j) => {
+      if (!j.date) return true;
+      const [y, m, d] = j.date.split('-');
+      if (journalFilterYear && y !== journalFilterYear) return false;
+      if (journalFilterMonth && m !== journalFilterMonth.padStart(2, '0')) return false;
+      if (journalFilterDay && d !== journalFilterDay.padStart(2, '0')) return false;
+      return true;
+    });
+  }, [allClassJournals, journalFilterDay, journalFilterMonth, journalFilterYear]);
+
+  const availableJournalYears = useMemo(() => {
+    const years = new Set(allClassJournals.map((j) => j.date?.split('-')[0]).filter(Boolean));
+    years.add(new Date().getFullYear().toString());
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }, [allClassJournals]);
+
+  // 2. Bài tập cần làm hợp nhất: Direct Homework + Phòng luyện đề + Ôn thi học kỳ
+  const unifiedHomeworkList = useMemo(() => {
+    const studentIdsInClass = classStudents.map((s) => s.id);
+
+    const directItems = data.directHomework
+      .filter((h) => h.classId === selectedClassId)
+      .map((h) => ({
+        uid: `direct_${h.id}`,
+        rawId: h.id,
+        origin: 'direct',
+        originLabel: 'Bài tập',
+        title: h.title,
+        hasDeadline: h.hasDeadline,
+        dueDate: h.dueDate,
+        sourceType: h.sourceType,
+        link: h.link,
+        status: h.status
+      }));
+
+    const practiceItems = data.practiceTests
+      .filter((p) => p.track === currentClass.practiceTrack)
+      .map((p) => ({
+        uid: `practice_${p.id}`,
+        rawId: p.id,
+        origin: 'practice',
+        originLabel: `Luyện đề • ${p.skill}`,
+        title: p.title,
+        hasDeadline: Boolean(p.hasDeadline),
+        dueDate: p.dueDate || '',
+        sourceType: detectSourceType(p.link),
+        link: p.link,
+        status: p.status === 'completed' ? 'completed' : 'pending'
+      }));
+
+    const termItems = data.termReviews
+      .filter((tr) => studentIdsInClass.includes(tr.studentId))
+      .map((tr) => {
+        const stName = data.students.find((s) => s.id === tr.studentId)?.name;
+        return {
+          uid: `term_${tr.id}`,
+          rawId: tr.id,
+          origin: 'term',
+          originLabel: classStudents.length > 1 ? `Ôn thi HK • ${stName}` : 'Ôn thi HK',
+          title: tr.title,
+          hasDeadline: Boolean(tr.hasDeadline),
+          dueDate: tr.dueDate || '',
+          sourceType: detectSourceType(tr.link),
+          link: tr.link,
+          status: tr.status === 'completed' ? 'completed' : 'pending'
+        };
+      });
+
+    const combined = [...directItems, ...practiceItems, ...termItems];
+    // Ưu tiên bài chưa hoàn thành lên trước, bài có hạn lên trước bài không hạn
+    return combined.sort((a, b) => {
+      if (a.status === 'completed' && b.status !== 'completed') return 1;
+      if (a.status !== 'completed' && b.status === 'completed') return -1;
+      if (a.hasDeadline && !b.hasDeadline) return -1;
+      if (!a.hasDeadline && b.hasDeadline) return 1;
+      return (a.dueDate || '').localeCompare(b.dueDate || '');
+    });
+  }, [
+    data.directHomework,
+    data.practiceTests,
+    data.termReviews,
+    data.students,
+    selectedClassId,
+    currentClass.practiceTrack,
+    classStudents
+  ]);
+
+  const pendingHwCount = unifiedHomeworkList.filter((h) => h.status !== 'completed').length;
+  const classTermTopics = data.termTopics.filter((t) => t.classId === selectedClassId);
+  const trackPractices = data.practiceTests.filter(
+    (p) => p.track === currentClass.practiceTrack && p.skill === selectedSkillTab
+  );
+  const allTrackPractices = data.practiceTests.filter(
+    (p) => p.track === currentClass.practiceTrack
+  );
+
+  const navItems = [
+    { id: 'overview', label: 'Tổng quan lớp', icon: LayoutDashboard, badge: pendingHwCount },
+    { id: 'skills', label: `Phòng luyện đề (${currentClass.practiceTrack})`, icon: Headphones },
+    { id: 'term', label: 'Ôn thi học kỳ', icon: GraduationCap }
+  ];
+
+  const skillTabs = [
+    { name: 'Listening', icon: Headphones },
+    { name: 'Reading', icon: Book },
+    { name: 'Writing', icon: PenTool },
+    { name: 'Speaking', icon: Mic },
+    { name: 'Dictation / Shadowing', icon: Volume2 }
+  ];
+
+  return (
+    <div className="min-h-screen bg-sky-50/60 text-slate-800 flex flex-col md:flex-row font-sans">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50">
+          <div
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-lg text-white font-semibold text-sm ${
+              toast.type === 'error' ? 'bg-rose-500' : 'bg-sky-600'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-amber-200 shrink-0" />
+            <span>{toast.message}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Đổi quà */}
+      {redeemModalStudent && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-sky-200">
+            <div className="flex items-center gap-3 text-sky-600 mb-3">
+              <div className="p-2.5 bg-sky-100 rounded-2xl">
+                <Gift className="w-6 h-6 text-sky-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Đổi quà học viên</h3>
+                <p className="text-xs text-slate-500">
+                  HV: <strong className="text-sky-600">{redeemModalStudent.name}</strong>
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-slate-600 mb-4">
+              Trừ{' '}
+              <span className="font-bold text-sky-600">{redeemModalStudent.targetPoints} điểm</span>{' '}
+              từ tổng {redeemModalStudent.points} điểm hiện tại.
+            </p>
+            <input
+              type="text"
+              value={rewardItemName}
+              onChange={(e) => setRewardItemName(e.target.value)}
+              className="w-full px-3.5 py-2.5 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400 mb-5"
+              placeholder="Tên phần quà..."
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setRedeemModalStudent(null)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={confirmRedeemReward}
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-sky-500 hover:bg-sky-600 text-white"
+              >
+                Xác nhận
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tất cả các bài đã học (Lọc Ngày / Tháng / Năm) */}
+      {showAllJournalsModal && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-sky-200 overflow-hidden">
+            <div className="p-5 border-b border-sky-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-sky-600" />
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Các bài đã học — {currentClass.name}
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowAllJournalsModal(false)}
+                className="p-2 rounded-xl hover:bg-sky-50 text-slate-500"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Thanh lọc Ngày, Tháng, Năm */}
+            <div className="p-4 bg-sky-50/70 border-b border-sky-100 flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-sky-700">
+                <Filter className="w-3.5 h-3.5" />
+                <span>Lọc:</span>
+              </div>
+
+              <select
+                value={journalFilterDay}
+                onChange={(e) => setJournalFilterDay(e.target.value)}
+                className="px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-xs font-semibold text-slate-700"
+              >
+                <option value="">Tất cả ngày</option>
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                  <option key={d} value={String(d)}>
+                    Ngày {d}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={journalFilterMonth}
+                onChange={(e) => setJournalFilterMonth(e.target.value)}
+                className="px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-xs font-semibold text-slate-700"
+              >
+                <option value="">Tất cả tháng</option>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                  <option key={m} value={String(m)}>
+                    Tháng {m}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={journalFilterYear}
+                onChange={(e) => setJournalFilterYear(e.target.value)}
+                className="px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-xs font-semibold text-slate-700"
+              >
+                <option value="">Tất cả năm</option>
+                {availableJournalYears.map((y) => (
+                  <option key={y} value={y}>
+                    Năm {y}
+                  </option>
+                ))}
+              </select>
+
+              {(journalFilterDay || journalFilterMonth || journalFilterYear) && (
+                <button
+                  onClick={() => {
+                    setJournalFilterDay('');
+                    setJournalFilterMonth('');
+                    setJournalFilterYear('');
+                  }}
+                  className="px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl"
+                >
+                  Xóa lọc
+                </button>
+              )}
+
+              <span className="ml-auto text-xs font-semibold text-slate-500">
+                {filteredModalJournals.length} buổi học
+              </span>
+            </div>
+
+            {/* Danh sách bài học đã lọc */}
+            <div className="p-5 overflow-y-auto space-y-3 flex-1">
+              {filteredModalJournals.length === 0 ? (
+                <div className="p-8 text-center text-slate-400 text-sm">
+                  Không tìm thấy bài học phù hợp bộ lọc.
+                </div>
+              ) : (
+                filteredModalJournals.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl bg-sky-50/40 border border-sky-100"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2.5 py-0.5 bg-sky-500 text-white text-[11px] font-bold rounded-lg">
+                          {item.date}
+                        </span>
+                        {item.skills.map((sk) => (
+                          <span
+                            key={sk}
+                            className="px-2 py-0.5 bg-white text-sky-700 border border-sky-200 text-[11px] font-bold rounded-full"
+                          >
+                            {sk}
+                          </span>
+                        ))}
+                      </div>
+                      {!isStudentMode && (
+                        <button
+                          onClick={() => handleDeleteJournal(item.id)}
+                          className="text-slate-400 hover:text-rose-500 p-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <h4 className="text-sm font-bold text-slate-900">{item.topic}</h4>
+                    {item.notes && (
+                      <p className="mt-1.5 text-xs text-slate-600 bg-white p-2 rounded-xl border border-sky-100">
+                        {item.notes}
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Header */}
+      <div className="md:hidden bg-white border-b border-sky-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center font-extrabold text-sm">
+            MV
+          </div>
+          <div>
+            <h1 className="font-bold text-base text-slate-900 leading-tight">Ms. Vi's English Hub</h1>
+            <p className="text-[11px] text-sky-600 font-semibold">{currentClass.name}</p>
+          </div>
+        </div>
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="p-2 rounded-xl bg-sky-50 text-sky-700"
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {/* Sidebar */}
+      <aside
+        className={`${
+          mobileMenuOpen ? 'fixed inset-0 top-14 z-20 block' : 'hidden'
+        } md:block w-full md:w-72 bg-white border-r border-sky-200/80 shrink-0 flex flex-col justify-between`}
+      >
+        <div className="p-5">
+          {/* Brand Logo */}
+          <div className="hidden md:flex items-center gap-3 mb-7">
+            <div className="w-10 h-10 rounded-2xl bg-sky-500 text-white flex items-center justify-center font-extrabold text-base">
+              MV
+            </div>
+            <h1 className="font-extrabold text-base text-slate-900 tracking-tight">
+              Ms. Vi's English Hub
+            </h1>
+          </div>
+
+          {/* Chọn Lớp Học */}
+          <div className="mb-6">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 px-1">
+              Lớp học
+            </p>
+            <div className="space-y-2">
+              {data.classes.map((cls) => {
+                const studentsInCls = data.students.filter((s) => s.classId === cls.id);
+                const isSelected = cls.id === selectedClassId;
+                return (
+                  <button
+                    key={cls.id}
+                    onClick={() => {
+                      setSelectedClassId(cls.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full text-left p-3 rounded-2xl transition-all border ${
+                      isSelected
+                        ? 'bg-sky-500 text-white border-sky-500 shadow-xs'
+                        : 'bg-sky-50/70 text-slate-700 border-sky-100 hover:bg-sky-100/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm">{cls.name}</span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          isSelected ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {cls.practiceTrack}
+                      </span>
+                    </div>
+                    <div
+                      className={`text-xs mt-1 flex items-center gap-1.5 ${
+                        isSelected ? 'text-sky-50 font-medium' : 'text-slate-500'
+                      }`}
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>HV: {studentsInCls.map((s) => s.name).join(', ')}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Menu Điều Hướng */}
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">
+              Danh mục
+            </p>
+            <nav className="space-y-1.5">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
+                      active
+                        ? 'bg-sky-100 text-sky-800 border border-sky-200'
+                        : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sky-600' : 'text-slate-400'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {item.badge > 0 && (
+                      <span className="bg-amber-400 text-slate-900 text-[11px] font-extrabold px-2 py-0.5 rounded-full">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+
+        {/* Footer Sidebar */}
+        <div className="p-5 border-t border-sky-100 bg-sky-50/50 space-y-3">
+          <div className="flex items-center justify-between bg-white p-1 rounded-2xl border border-sky-200">
+            <button
+              onClick={() => setIsStudentMode(false)}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                !isStudentMode ? 'bg-sky-500 text-white' : 'text-slate-500 hover:text-sky-700'
+              }`}
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              Giáo viên
+            </button>
+            <button
+              onClick={() => setIsStudentMode(true)}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                isStudentMode ? 'bg-emerald-500 text-white' : 'text-slate-500 hover:text-emerald-600'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Học viên
+            </button>
+          </div>
+
+          <button
+            onClick={handleCopyStudentLink}
+            className="w-full py-2.5 px-3 bg-white hover:bg-sky-50 text-sky-700 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition border border-sky-200"
+          >
+            <Share2 className="w-3.5 h-3.5 text-sky-500" />
+            Copy link HV
+          </button>
+        </div>
+      </aside>
+
+      {/* Nội Dung Chính */}
+      <main className="flex-1 p-4 md:p-7 max-w-6xl mx-auto w-full">
+        {/* Header Lớp Học Tối Giản */}
+        <header className="bg-white rounded-3xl px-5 py-4 border border-sky-200/80 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-xl font-extrabold text-slate-900">{currentClass.name}</h2>
+            <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700">
+              {currentClass.practiceTrack}
+            </span>
+            {isStudentMode && (
+              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                Chế độ Học viên
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-sky-50 p-1 rounded-2xl border border-sky-100 self-start sm:self-center">
+            {data.classes.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setSelectedClassId(c.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                  c.id === selectedClassId ? 'bg-sky-500 text-white' : 'text-slate-600 hover:text-sky-700'
+                }`}
+              >
+                {c.level}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        {/* ================================================================= */}
+        {/* TAB 1: TỔNG QUAN LỚP                                              */}
+        {/* ================================================================= */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            {/* 1. ĐIỂM DANH & TÍCH ĐIỂM ĐỔI QUÀ */}
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-sky-800 flex items-center gap-1.5">
+                  <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                  Điểm danh & Tích điểm
+                </h3>
+                {!isStudentMode && (
+                  <div className="flex items-center gap-2 bg-white px-3 py-1 rounded-xl border border-sky-200 text-xs">
+                    <Calendar className="w-3.5 h-3.5 text-sky-500" />
+                    <input
+                      type="date"
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                      className="font-bold text-slate-700 focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className={`grid grid-cols-1 ${classStudents.length > 1 ? 'lg:grid-cols-2' : ''} gap-5`}>
+                {classStudents.map((student) => {
+                  const attStatus = getAttendanceStatus(student.id);
+                  const progressPercent = Math.min(
+                    100,
+                    Math.round((student.points / student.targetPoints) * 100)
+                  );
+                  const canRedeem = student.points >= student.targetPoints;
+
+                  return (
+                    <div
+                      key={student.id}
+                      className="bg-white rounded-3xl p-5 border border-sky-200/80 flex flex-col justify-between gap-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-2xl bg-sky-500 text-white font-extrabold text-base flex items-center justify-center">
+                            {student.avatar}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-lg font-extrabold text-slate-900">{student.name}</h4>
+                              {attStatus && (
+                                <span
+                                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                    attStatus === 'present'
+                                      ? 'bg-emerald-100 text-emerald-700'
+                                      : attStatus === 'late'
+                                      ? 'bg-amber-100 text-amber-700'
+                                      : 'bg-rose-100 text-rose-700'
+                                  }`}
+                                >
+                                  {attStatus === 'present'
+                                    ? 'Có mặt'
+                                    : attStatus === 'late'
+                                    ? 'Muộn'
+                                    : 'Vắng'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500">
+                              Mốc quà: <strong className="text-sky-700">{student.targetPoints}đ</strong>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 bg-sky-50 px-3.5 py-1.5 rounded-2xl border border-sky-100">
+                          <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                          <span className="text-xl font-black text-sky-700">{student.points}</span>
+                          <span className="text-xs font-semibold text-sky-600">đ</span>
+                        </div>
+                      </div>
+
+                      {/* Thanh tiến độ */}
+                      <div>
+                        <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+                          <span className="text-slate-600 flex items-center gap-1">
+                            <Gift className="w-3.5 h-3.5 text-sky-500" />
+                            {student.points}/{student.targetPoints}đ
+                          </span>
+                          <span className="text-sky-600">{progressPercent}%</span>
+                        </div>
+                        <div className="w-full h-3 bg-sky-100 rounded-full overflow-hidden p-0.5">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              canRedeem ? 'bg-emerald-500' : 'bg-sky-500'
+                            }`}
+                            style={{ width: `${progressPercent}%` }}
+                          />
+                        </div>
+
+                        {canRedeem && (
+                          <div className="mt-2.5 p-2.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-emerald-800">
+                              Đủ điểm đổi quà ({student.targetPoints}đ)
+                            </span>
+                            {!isStudentMode && (
+                              <button
+                                onClick={() => openRedeemModal(student)}
+                                className="px-3 py-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl"
+                              >
+                                Đổi quà
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Điểm danh + Cộng điểm nhanh */}
+                      {!isStudentMode && (
+                        <div className="pt-3 border-t border-sky-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => handleAttendance(student.id, 'present')}
+                              className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${
+                                attStatus === 'present'
+                                  ? 'bg-emerald-500 text-white border-emerald-500'
+                                  : 'bg-white text-slate-600 border-slate-200'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Có mặt
+                            </button>
+                            <button
+                              onClick={() => handleAttendance(student.id, 'late')}
+                              className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${
+                                attStatus === 'late'
+                                  ? 'bg-amber-400 text-slate-900 border-amber-400'
+                                  : 'bg-white text-slate-600 border-slate-200'
+                              }`}
+                            >
+                              <Clock className="w-3.5 h-3.5" /> Muộn
+                            </button>
+                            <button
+                              onClick={() => handleAttendance(student.id, 'absent')}
+                              className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${
+                                attStatus === 'absent'
+                                  ? 'bg-rose-500 text-white border-rose-500'
+                                  : 'bg-white text-slate-600 border-slate-200'
+                              }`}
+                            >
+                              <XCircle className="w-3.5 h-3.5" /> Vắng
+                            </button>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {[10, 20, 50].map((pts) => (
+                              <button
+                                key={pts}
+                                onClick={() => handleAddPoints(student.id, pts)}
+                                className="px-2.5 py-1 bg-sky-50 hover:bg-sky-500 text-sky-700 hover:text-white font-extrabold text-xs rounded-xl border border-sky-200 transition"
+                              >
+                                +{pts}đ
+                              </button>
+                            ))}
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                placeholder="+..."
+                                value={customPoints[student.id] || ''}
+                                onChange={(e) =>
+                                  setCustomPoints({ ...customPoints, [student.id]: e.target.value })
+                                }
+                                className="w-12 px-2 py-1 text-xs border border-sky-200 rounded-xl focus:outline-none"
+                              />
+                              <button
+                                onClick={() => {
+                                  handleAddPoints(student.id, customPoints[student.id]);
+                                  setCustomPoints({ ...customPoints, [student.id]: '' });
+                                }}
+                                className="px-2.5 py-1 bg-sky-500 text-white text-xs font-bold rounded-xl"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {student.rewardHistory.length > 0 && (
+                        <div className="pt-2 border-t border-sky-50 flex flex-wrap items-center gap-1.5">
+                          <History className="w-3 h-3 text-slate-400" />
+                          {student.rewardHistory.map((rew) => (
+                            <span
+                              key={rew.id}
+                              className="text-[11px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full border border-sky-100"
+                            >
+                              {rew.item} ({rew.date})
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 2 & 3. BÀI TẬP CẦN LÀM & NHẬT KÝ BUỔI HỌC */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* BÀI TẬP CẦN LÀM (Đồng bộ từ Phòng luyện đề + Ôn thi HK + Giao trực tiếp) */}
+              <section className="lg:col-span-6 bg-white rounded-3xl p-5 border border-sky-200/80 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <div className="p-1.5 bg-sky-100 text-sky-600 rounded-xl">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <span>Bài tập cần làm</span>
+                    {pendingHwCount > 0 && (
+                      <span className="px-2 py-0.5 text-xs font-extrabold bg-amber-100 text-amber-800 rounded-full">
+                        {pendingHwCount}
+                      </span>
+                    )}
+                  </h3>
+
+                  {!isStudentMode && (
+                    <button
+                      onClick={() => setShowAddHwForm(!showAddHwForm)}
+                      className="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl flex items-center gap-1"
+                    >
+                      <Plus className="w-4 h-4" />
+                      {showAddHwForm ? 'Đóng' : 'Giao bài'}
+                    </button>
+                  )}
+                </div>
+
+                {/* Form giao bài tập trực tiếp */}
+                {!isStudentMode && showAddHwForm && (
+                  <form
+                    onSubmit={handleAddHomework}
+                    className="p-4 bg-sky-50/80 rounded-2xl border border-sky-200 space-y-3"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={newHomework.title}
+                      onChange={(e) => setNewHomework({ ...newHomework, title: e.target.value })}
+                      placeholder="Tên bài tập..."
+                      className="w-full px-3.5 py-2 bg-white border border-sky-200 rounded-xl text-sm focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={newHomework.link}
+                      onChange={(e) => setNewHomework({ ...newHomework, link: e.target.value })}
+                      placeholder="Link Drive PDF / YouPass..."
+                      className="w-full px-3.5 py-2 bg-white border border-sky-200 rounded-xl text-sm focus:outline-none"
+                    />
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <select
+                        value={newHomework.sourceType}
+                        onChange={(e) =>
+                          setNewHomework({ ...newHomework, sourceType: e.target.value })
+                        }
+                        className="px-3 py-2 bg-white border border-sky-200 rounded-xl text-xs font-semibold text-slate-700"
+                      >
+                        <option value="drive">PDF Drive</option>
+                        <option value="youpass">YouPass</option>
+                        <option value="other">Link khác</option>
+                      </select>
+
+                      <select
+                        value={newHomework.hasDeadline ? 'deadline' : 'no_deadline'}
+                        onChange={(e) =>
+                          setNewHomework({
+                            ...newHomework,
+                            hasDeadline: e.target.value === 'deadline'
+                          })
+                        }
+                        className="px-3 py-2 bg-white border border-sky-200 rounded-xl text-xs font-semibold text-slate-700"
+                      >
+                        <option value="deadline">Có hạn nộp</option>
+                        <option value="no_deadline">Không có hạn</option>
+                      </select>
+                    </div>
+
+                    {newHomework.hasDeadline && (
+                      <input
+                        type="date"
+                        value={newHomework.dueDate}
+                        onChange={(e) =>
+                          setNewHomework({ ...newHomework, dueDate: e.target.value })
+                        }
+                        className="w-full px-3 py-2 bg-white border border-sky-200 rounded-xl text-xs font-semibold text-slate-700"
+                      />
+                    )}
+
+                    <button
+                      type="submit"
+                      className="w-full py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl"
+                    >
+                      Lưu bài tập
+                    </button>
+                  </form>
+                )}
+
+                {/* Danh sách bài tập hợp nhất */}
+                <div className="space-y-3 max-h-[560px] overflow-y-auto pr-1">
+                  {unifiedHomeworkList.length === 0 ? (
+                    <div className="p-8 text-center bg-sky-50/40 rounded-2xl border border-dashed border-sky-200 text-slate-400 text-sm">
+                      Chưa có bài tập nào.
+                    </div>
+                  ) : (
+                    unifiedHomeworkList.map((hw) => {
+                      const isDone = hw.status === 'completed';
+                      return (
+                        <div
+                          key={hw.uid}
+                          className={`p-4 rounded-2xl border transition ${
+                            isDone
+                              ? 'bg-slate-50/80 border-slate-200/80 opacity-75'
+                              : 'bg-sky-50/40 border-sky-200'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700">
+                                {hw.originLabel}
+                              </span>
+                              {hw.sourceType === 'drive' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                                  <FolderOpen className="w-3 h-3" /> Drive
+                                </span>
+                              )}
+                              {hw.sourceType === 'youpass' && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">
+                                  <Globe className="w-3 h-3" /> YouPass
+                                </span>
+                              )}
+                            </div>
+
+                            {hw.hasDeadline ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                Hạn: {hw.dueDate}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                Không có hạn
+                              </span>
+                            )}
+                          </div>
+
+                          <h4
+                            className={`text-sm font-bold mb-3 ${
+                              isDone ? 'line-through text-slate-500' : 'text-slate-900'
+                            }`}
+                          >
+                            {hw.title}
+                          </h4>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              {hw.link && (
+                                <a
+                                  href={hw.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-3.5 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5"
+                                >
+                                  <span>Làm bài ngay</span>
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+
+                              {!isDone ? (
+                                <button
+                                  onClick={() => handleUnifiedHomeworkComplete(hw)}
+                                  className="px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  Hoàn thành
+                                </button>
+                              ) : (
+                                <span className="px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl flex items-center gap-1">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Đã xong
+                                </span>
+                              )}
+                            </div>
+
+                            {!isStudentMode && (
+                              <button
+                                onClick={() => handleUnifiedHomeworkDelete(hw)}
+                                className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+
+              {/* NHẬT KÝ BUỔI HỌC (Hiển thị 1 tuần gần nhất + Nút mở các bài đã học) */}
+              <section className="lg:col-span-6 bg-white rounded-3xl p-5 border border-sky-200/80 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <div className="p-1.5 bg-sky-100 text-sky-600 rounded-xl">
+                      <BookOpen className="w-4 h-4" />
+                    </div>
+                    <span>Nhật ký buổi học (7 ngày qua)</span>
+                  </h3>
+
+                  <button
+                    onClick={() => setShowAllJournalsModal(true)}
+                    className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold rounded-xl flex items-center gap-1.5"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                    <span>Các bài đã học ({allClassJournals.length})</span>
+                  </button>
+                </div>
+
+                {/* Form ghi nhật ký nhanh */}
+                {!isStudentMode && (
+                  <form
+                    onSubmit={handleAddJournal}
+                    className="p-4 bg-sky-50/80 rounded-2xl border border-sky-200 space-y-3"
+                  >
+                    <div className="flex flex-wrap gap-1.5">
+                      {QUICK_JOURNAL_CHIPS.map((chip) => (
+                        <button
+                          type="button"
+                          key={chip.label}
+                          onClick={() => handleQuickChipClick(chip)}
+                          className="px-2.5 py-1 bg-white hover:bg-sky-500 text-slate-700 hover:text-white border border-sky-200 rounded-lg text-[11px] font-semibold transition"
+                        >
+                          + {chip.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1">
+                        {[
+                          'Listening',
+                          'Reading',
+                          'Writing',
+                          'Speaking',
+                          'Dictation / Shadowing',
+                          'Grammar & Vocab'
+                        ].map((sk) => {
+                          const active = newJournal.skills.includes(sk);
+                          return (
+                            <button
+                              type="button"
+                              key={sk}
+                              onClick={() => toggleJournalSkill(sk)}
+                              className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
+                                active
+                                  ? 'bg-sky-500 text-white border-sky-500'
+                                  : 'bg-white text-slate-500 border-sky-200'
+                              }`}
+                            >
+                              {sk === 'Grammar & Vocab' ? 'Ngữ pháp/TV' : sk}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <input
+                        type="date"
+                        value={newJournal.date}
+                        onChange={(e) => setNewJournal({ ...newJournal, date: e.target.value })}
+                        className="px-2.5 py-1 bg-white border border-sky-200 rounded-lg text-xs font-semibold text-slate-700"
+                      />
+                    </div>
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        required
+                        value={newJournal.topic}
+                        onChange={(e) => setNewJournal({ ...newJournal, topic: e.target.value })}
+                        placeholder="Nội dung buổi học..."
+                        className="flex-1 px-3.5 py-2 bg-white border border-sky-200 rounded-xl text-sm focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold rounded-xl shrink-0"
+                      >
+                        Lưu
+                      </button>
+                    </div>
+
+                    <div>
+                      {!showJournalNoteInput ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowJournalNoteInput(true)}
+                          className="text-xs font-semibold text-sky-600 hover:underline"
+                        >
+                          + Nhận xét thêm
+                        </button>
+                      ) : (
+                        <input
+                          type="text"
+                          value={newJournal.notes}
+                          onChange={(e) => setNewJournal({ ...newJournal, notes: e.target.value })}
+                          placeholder="Nhận xét chi tiết..."
+                          className="w-full px-3.5 py-2 bg-white border border-sky-200 rounded-xl text-xs focus:outline-none"
+                        />
+                      )}
+                    </div>
+                  </form>
+                )}
+
+                {/* Danh sách nhật ký 1 tuần gần nhất */}
+                <div className="space-y-3">
+                  {recent7DaysJournals.length === 0 ? (
+                    <div className="p-8 text-center bg-sky-50/40 rounded-2xl border border-dashed border-sky-200 text-slate-400 text-sm">
+                      Chưa có nhật ký trong 7 ngày gần nhất.
+                    </div>
+                  ) : (
+                    recent7DaysJournals.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-4 rounded-2xl bg-sky-50/40 border border-sky-100"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2.5 py-0.5 bg-sky-500 text-white text-[11px] font-bold rounded-lg flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              {item.date}
+                            </span>
+                            {item.skills.map((sk) => (
+                              <span
+                                key={sk}
+                                className="px-2 py-0.5 bg-white text-sky-700 border border-sky-200 text-[11px] font-bold rounded-full"
+                              >
+                                {sk}
+                              </span>
+                            ))}
+                          </div>
+                          {!isStudentMode && (
+                            <button
+                              onClick={() => handleDeleteJournal(item.id)}
+                              className="text-slate-400 hover:text-rose-500 p-1"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <h4 className="text-sm font-bold text-slate-900">{item.topic}</h4>
+                        {item.notes && (
+                          <p className="mt-2 text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-sky-100">
+                            {item.notes}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* TAB 2: PHÒNG LUYỆN ĐỀ (5 KỸ NĂNG + CÓ HẠN / KHÔNG HẠN)            */}
+        {/* ================================================================= */}
+        {activeTab === 'skills' && (
+          <div className="space-y-6">
+            {/* 5 Tab Kỹ Năng (Gồm Dictation / Shadowing) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              {skillTabs.map((sk) => {
+                const Icon = sk.icon;
+                const active = selectedSkillTab === sk.name;
+                const count = allTrackPractices.filter((p) => p.skill === sk.name).length;
+                return (
+                  <button
+                    key={sk.name}
+                    onClick={() => setSelectedSkillTab(sk.name)}
+                    className={`p-3 rounded-2xl border font-bold text-xs flex items-center justify-center gap-1.5 transition ${
+                      active
+                        ? 'bg-sky-500 text-white border-sky-500'
+                        : 'bg-white text-slate-700 border-sky-200 hover:border-sky-400'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{sk.name}</span>
+                    <span
+                      className={`text-[11px] px-1.5 py-0.5 rounded-full ${
+                        active ? 'bg-white/25 text-white' : 'bg-sky-50 text-sky-700'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Form thêm đề luyện mới */}
+            {!isStudentMode && (
+              <form
+                onSubmit={handleAddPractice}
+                className="bg-white rounded-3xl p-5 border border-sky-200 space-y-3"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={newPractice.title}
+                    onChange={(e) => setNewPractice({ ...newPractice, title: e.target.value })}
+                    placeholder={`Tên bài ${selectedSkillTab}...`}
+                    className="md:col-span-5 px-3.5 py-2 border border-sky-200 rounded-xl text-sm focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={newPractice.link}
+                    onChange={(e) => setNewPractice({ ...newPractice, link: e.target.value })}
+                    placeholder="Link Drive / Audio / YouPass..."
+                    className="md:col-span-4 px-3.5 py-2 border border-sky-200 rounded-xl text-sm focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={newPractice.score}
+                    onChange={(e) => setNewPractice({ ...newPractice, score: e.target.value })}
+                    placeholder="Điểm (VD: 7.5)"
+                    className="md:col-span-3 px-3.5 py-2 border border-sky-200 rounded-xl text-sm focus:outline-none"
+                  />
+
+                  <select
+                    value={newPractice.hasDeadline ? 'deadline' : 'no_deadline'}
+                    onChange={(e) =>
+                      setNewPractice({
+                        ...newPractice,
+                        hasDeadline: e.target.value === 'deadline'
+                      })
+                    }
+                    className="md:col-span-3 px-3 py-2 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-800"
+                  >
+                    <option value="no_deadline">Không có hạn</option>
+                    <option value="deadline">Có hạn nộp</option>
+                  </select>
+
+                  {newPractice.hasDeadline && (
+                    <input
+                      type="date"
+                      value={newPractice.dueDate}
+                      onChange={(e) => setNewPractice({ ...newPractice, dueDate: e.target.value })}
+                      className="md:col-span-3 px-3 py-2 border border-sky-200 rounded-xl text-xs font-semibold text-slate-700"
+                    />
+                  )}
+
+                  <input
+                    type="text"
+                    value={newPractice.notes}
+                    onChange={(e) => setNewPractice({ ...newPractice, notes: e.target.value })}
+                    placeholder="Ghi chú..."
+                    className={`${
+                      newPractice.hasDeadline ? 'md:col-span-4' : 'md:col-span-7'
+                    } px-3.5 py-2 border border-sky-200 rounded-xl text-sm focus:outline-none`}
+                  />
+
+                  <button
+                    type="submit"
+                    className="md:col-span-2 px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl"
+                  >
+                    + Thêm bài
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Danh sách đề luyện */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {trackPractices.length === 0 ? (
+                <div className="md:col-span-2 bg-white rounded-3xl p-8 text-center border border-sky-200 text-slate-400 text-sm">
+                  Chưa có bài luyện nào trong mục {selectedSkillTab}.
+                </div>
+              ) : (
+                trackPractices.map((pt) => (
+                  <div
+                    key={pt.id}
+                    className="bg-white rounded-3xl p-5 border border-sky-200 flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700">
+                            {pt.skill}
+                          </span>
+                          {pt.hasDeadline ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                              Hạn: {pt.dueDate}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+                              Không có hạn
+                            </span>
+                          )}
+                        </div>
+
+                        {!isStudentMode ? (
+                          <select
+                            value={pt.status}
+                            onChange={(e) => updatePracticeStatus(pt.id, e.target.value)}
+                            className={`text-xs font-bold px-2.5 py-1 rounded-xl border ${
+                              pt.status === 'completed'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : pt.status === 'in_progress'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            <option value="pending">Chưa làm</option>
+                            <option value="in_progress">Đang làm</option>
+                            <option value="completed">Đã xong</option>
+                          </select>
+                        ) : (
+                          <span
+                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                              pt.status === 'completed'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-amber-100 text-amber-700'
+                            }`}
+                          >
+                            {pt.status === 'completed' ? 'Đã xong' : 'Cần làm'}
+                          </span>
+                        )}
+                      </div>
+
+                      <h4 className="font-bold text-slate-900 text-base mb-1">{pt.title}</h4>
+                      {pt.notes && <p className="text-xs text-slate-500">{pt.notes}</p>}
+                    </div>
+
+                    <div className="pt-3 border-t border-sky-100 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-500">Điểm:</span>
+                        {!isStudentMode ? (
+                          <input
+                            type="text"
+                            defaultValue={pt.score}
+                            onBlur={(e) => updatePracticeScore(pt.id, e.target.value)}
+                            className="w-24 px-2.5 py-1 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl focus:outline-none"
+                          />
+                        ) : (
+                          <span className="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-xl">
+                            {pt.score}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {pt.link && (
+                          <a
+                            href={pt.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3.5 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl flex items-center gap-1"
+                          >
+                            <span>Mở bài</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                        {!isStudentMode && (
+                          <button
+                            onClick={() => deletePractice(pt.id)}
+                            className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* TAB 3: ÔN THI HỌC KỲ (KIẾN THỨC + ĐỀ CÓ HẠN / KHÔNG HẠN + ĐIỂM)   */}
+        {/* ================================================================= */}
+        {activeTab === 'term' && (
+          <div className="space-y-6">
+            {/* KIẾN THỨC CẦN ÔN / HỌC */}
+            <section className="bg-white rounded-3xl p-5 border border-sky-200 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <div className="p-1.5 bg-amber-100 text-amber-600 rounded-xl">
+                    <Lightbulb className="w-4 h-4" />
+                  </div>
+                  <span>Kiến thức cần ôn / học</span>
+                </h3>
+                <span className="text-xs font-bold bg-sky-50 text-sky-700 px-3 py-1 rounded-xl border border-sky-200">
+                  {classTermTopics.filter((t) => t.mastery === 'mastered').length}/
+                  {classTermTopics.length} đã vững
+                </span>
+              </div>
+
+              {!isStudentMode && (
+                <form
+                  onSubmit={handleAddTermTopic}
+                  className="p-4 bg-sky-50/80 rounded-2xl border border-sky-200 grid grid-cols-1 md:grid-cols-12 gap-2.5"
+                >
+                  <select
+                    value={newTermTopic.category}
+                    onChange={(e) =>
+                      setNewTermTopic({ ...newTermTopic, category: e.target.value })
+                    }
+                    className="md:col-span-2 px-3 py-2 bg-white border border-sky-200 rounded-xl text-xs font-bold text-slate-700"
+                  >
+                    <option value="Ngữ pháp">Ngữ pháp</option>
+                    <option value="Từ vựng">Từ vựng</option>
+                    <option value="Dạng bài">Dạng bài</option>
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={newTermTopic.title}
+                    onChange={(e) => setNewTermTopic({ ...newTermTopic, title: e.target.value })}
+                    placeholder="Nội dung kiến thức..."
+                    className="md:col-span-5 px-3.5 py-2 bg-white border border-sky-200 rounded-xl text-sm focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={newTermTopic.notes}
+                    onChange={(e) => setNewTermTopic({ ...newTermTopic, notes: e.target.value })}
+                    placeholder="Ghi chú..."
+                    className="md:col-span-3 px-3.5 py-2 bg-white border border-sky-200 rounded-xl text-xs focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="md:col-span-2 py-2 px-3 bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold rounded-xl"
+                  >
+                    + Thêm
+                  </button>
+                </form>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {classTermTopics.map((topic) => {
+                  const isMastered = topic.mastery === 'mastered';
+                  const isReviewing = topic.mastery === 'reviewing';
+                  return (
+                    <div
+                      key={topic.id}
+                      className={`p-4 rounded-2xl border flex flex-col justify-between gap-2 ${
+                        isMastered
+                          ? 'bg-emerald-50/40 border-emerald-200'
+                          : 'bg-sky-50/40 border-sky-200'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">
+                            {topic.category}
+                          </span>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              disabled={isStudentMode}
+                              onClick={() => cycleTermTopicMastery(topic.id)}
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                isMastered
+                                  ? 'bg-emerald-500 text-white'
+                                  : isReviewing
+                                  ? 'bg-amber-400 text-slate-900'
+                                  : 'bg-rose-100 text-rose-700'
+                              }`}
+                            >
+                              {isMastered
+                                ? 'Đã vững'
+                                : isReviewing
+                                ? 'Đang ôn'
+                                : 'Cần học kỹ'}
+                            </button>
+                            {!isStudentMode && (
+                              <button
+                                onClick={() => deleteTermTopic(topic.id)}
+                                className="text-slate-400 hover:text-rose-500 p-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <h4 className="text-sm font-bold text-slate-900">{topic.title}</h4>
+                      </div>
+
+                      {topic.notes && (
+                        <p className="text-xs text-slate-600 bg-white p-2 rounded-xl border border-sky-100">
+                          {topic.notes}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* ĐỀ ÔN THI & ĐIỂM THI HỌC KỲ THEO HỌC VIÊN */}
+            <div className={`grid grid-cols-1 ${classStudents.length > 1 ? 'lg:grid-cols-2' : ''} gap-6`}>
+              {classStudents.map((st) => {
+                const scores = data.termScores.filter((s) => s.studentId === st.id);
+                const reviews = data.termReviews.filter((r) => r.studentId === st.id);
+                const avgScore =
+                  scores.length > 0
+                    ? (scores.reduce((acc, cur) => acc + cur.score, 0) / scores.length).toFixed(2)
+                    : '—';
+
+                return (
+                  <div
+                    key={st.id}
+                    className="bg-white rounded-3xl p-5 border border-sky-200 space-y-5"
+                  >
+                    <div className="flex items-center justify-between border-b border-sky-100 pb-3.5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-sky-500 text-white font-extrabold flex items-center justify-center">
+                          {st.avatar}
+                        </div>
+                        <div>
+                          <h3 className="font-extrabold text-slate-900 text-base">{st.name}</h3>
+                          <p className="text-xs text-slate-500">
+                            Đề ôn: {reviews.filter((r) => r.status === 'completed').length}/
+                            {reviews.length}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right bg-sky-50 px-3 py-1 rounded-2xl border border-sky-200">
+                        <span className="text-[10px] text-sky-600 font-bold block">Điểm TB</span>
+                        <span className="text-base font-black text-sky-700">{avgScore}</span>
+                      </div>
+                    </div>
+
+                    {/* Điểm thi */}
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                        <TrendingUp className="w-4 h-4 text-sky-500" />
+                        Điểm thi học kỳ
+                      </h4>
+                      {scores.length === 0 ? (
+                        <p className="text-xs text-slate-400">Chưa có điểm thi.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {scores.map((sc) => (
+                            <div
+                              key={sc.id}
+                              className="p-3 bg-sky-50/50 rounded-2xl border border-sky-100"
+                            >
+                              <div className="flex items-center justify-between text-xs font-bold mb-1">
+                                <span className="text-slate-800">{sc.examName}</span>
+                                <span className="text-sky-700 font-extrabold">
+                                  {sc.score}/{sc.maxScore}
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 bg-sky-100 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-sky-500 rounded-full"
+                                  style={{ width: `${(sc.score / sc.maxScore) * 100}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Đề ôn thi học kỳ */}
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-sky-500" />
+                        Đề ôn thi học kỳ
+                      </h4>
+                      {reviews.length === 0 ? (
+                        <p className="text-xs text-slate-400">Chưa có đề ôn thi.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {reviews.map((rev) => (
+                            <div
+                              key={rev.id}
+                              className="p-3 rounded-2xl border border-sky-100 bg-sky-50/30 flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-slate-800 truncate">
+                                  {rev.title}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                  <button
+                                    disabled={isStudentMode}
+                                    onClick={() => toggleTermReviewStatus(rev.id)}
+                                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                      rev.status === 'completed'
+                                        ? 'bg-emerald-100 text-emerald-700'
+                                        : 'bg-amber-100 text-amber-700'
+                                    }`}
+                                  >
+                                    {rev.status === 'completed' ? 'Đã xong' : 'Đang ôn'}
+                                  </button>
+
+                                  {rev.hasDeadline ? (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                      Hạn: {rev.dueDate}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                      Không có hạn
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {rev.link && (
+                                  <a
+                                    href={rev.link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl flex items-center gap-1"
+                                  >
+                                    <span>Mở đề</span>
+                                    <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                )}
+                                {!isStudentMode && (
+                                  <button
+                                    onClick={() => deleteTermReview(rev.id)}
+                                    className="p-1 text-slate-400 hover:text-rose-500"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Form thêm đề ôn thi (Có hạn / Không có hạn) & Nhập điểm */}
+            {!isStudentMode && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <form
+                  onSubmit={handleAddTermReview}
+                  className="bg-white rounded-3xl p-5 border border-sky-200 space-y-3"
+                >
+                  <h4 className="text-sm font-extrabold text-slate-900">+ Thêm đề ôn thi học kỳ</h4>
+                  <select
+                    value={newTermReview.studentId}
+                    onChange={(e) =>
+                      setNewTermReview({ ...newTermReview, studentId: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 border border-sky-200 rounded-xl text-sm bg-white"
+                  >
+                    {classStudents.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        HV: {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={newTermReview.title}
+                    onChange={(e) => setNewTermReview({ ...newTermReview, title: e.target.value })}
+                    placeholder="Tên đề ôn thi..."
+                    className="w-full px-3.5 py-2 border border-sky-200 rounded-xl text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={newTermReview.link}
+                    onChange={(e) => setNewTermReview({ ...newTermReview, link: e.target.value })}
+                    placeholder="Link Drive PDF / YouPass..."
+                    className="w-full px-3.5 py-2 border border-sky-200 rounded-xl text-sm"
+                  />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <select
+                      value={newTermReview.hasDeadline ? 'deadline' : 'no_deadline'}
+                      onChange={(e) =>
+                        setNewTermReview({
+                          ...newTermReview,
+                          hasDeadline: e.target.value === 'deadline'
+                        })
+                      }
+                      className="px-3 py-2 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-800"
+                    >
+                      <option value="no_deadline">Không có hạn</option>
+                      <option value="deadline">Có hạn nộp</option>
+                    </select>
+                    {newTermReview.hasDeadline && (
+                      <input
+                        type="date"
+                        value={newTermReview.dueDate}
+                        onChange={(e) =>
+                          setNewTermReview({ ...newTermReview, dueDate: e.target.value })
+                        }
+                        className="px-3 py-2 border border-sky-200 rounded-xl text-xs font-semibold"
+                      />
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-sm font-bold rounded-xl"
+                  >
+                    Thêm đề ôn thi
+                  </button>
+                </form>
+
+                <form
+                  onSubmit={handleAddTermScore}
+                  className="bg-white rounded-3xl p-5 border border-sky-200 space-y-3"
+                >
+                  <h4 className="text-sm font-extrabold text-slate-900">+ Nhập điểm thi học kỳ</h4>
+                  <select
+                    value={newTermScore.studentId}
+                    onChange={(e) =>
+                      setNewTermScore({ ...newTermScore, studentId: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 border border-sky-200 rounded-xl text-sm bg-white"
+                  >
+                    {classStudents.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        HV: {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={newTermScore.examName}
+                    onChange={(e) =>
+                      setNewTermScore({ ...newTermScore, examName: e.target.value })
+                    }
+                    placeholder="Tên bài thi..."
+                    className="w-full px-3.5 py-2 border border-sky-200 rounded-xl text-sm"
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="10"
+                      required
+                      value={newTermScore.score}
+                      onChange={(e) => setNewTermScore({ ...newTermScore, score: e.target.value })}
+                      placeholder="Điểm (Thang 10)"
+                      className="px-3.5 py-2 border border-sky-200 rounded-xl text-sm"
+                    />
+                    <input
+                      type="date"
+                      value={newTermScore.date}
+                      onChange={(e) => setNewTermScore({ ...newTermScore, date: e.target.value })}
+                      className="px-3.5 py-2 border border-sky-200 rounded-xl text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-sm font-bold rounded-xl"
+                  >
+                    Lưu điểm
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
